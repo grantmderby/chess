@@ -10,6 +10,7 @@ import dataaccess.sql.MySQLUserDao;
 import io.javalin.*;
 import io.javalin.http.Context;
 
+import server.websocket.WebSocketHandler;
 import service.*;
 import dataaccess.*;
 import model.*;
@@ -34,6 +35,7 @@ public class Server
 
     public Server()
     {
+        this.webSocketHandler = new WebSocketHandler();
 
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
