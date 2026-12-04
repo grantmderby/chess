@@ -23,6 +23,7 @@ public class Server
 {
 
     private final Javalin javalin;
+    private final WebSocketHandler webSocketHandler;
     ClearService clearService;
     UserService userService;
     GameService gameService;
@@ -57,6 +58,12 @@ public class Server
         javalin.delete("/db",this::clearDatabaseHandler);
         javalin.delete("/session",this::logoutHandler);
 
+        javalin.ws("/ws",ws->
+        {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
 
         javalin.exception(BadRequestException.class,(e,ctx) -> exceptionHandler(e,400,ctx));
         javalin.exception(UnauthorizedException.class,(e,ctx) -> exceptionHandler(e,401,ctx));
