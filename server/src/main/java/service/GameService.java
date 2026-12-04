@@ -98,11 +98,19 @@ public class GameService
 
     }
 
-    private void verifyAuth(String authToken) throws DataAccessException, UnauthorizedException
+    public void verifyAuth(String authToken) throws DataAccessException, UnauthorizedException
     {
         if (authDao.getAuth(authToken)==null)
         {
             throw new UnauthorizedException("Unauthorized to perform this action");
+        }
+    }
+
+    public void verifyGameID(int gameID) throws DataAccessException, BadRequestException
+    {
+        if(gameDao.getGame(gameID)==null)
+        {
+            throw new BadRequestException("Specified GameID does not exist");
         }
     }
 
