@@ -2,6 +2,7 @@ package server.websocket;
 
 import com.google.gson.Gson;
 import org.eclipse.jetty.websocket.api.Session;
+import websocket.messages.*;
 //import webSocketMessages.Notification;
 
 import java.io.IOException;
@@ -34,9 +35,9 @@ public class ConnectionManager
         }
     }
 
-    public void broadcast(Integer gameID, Session excludeSession /*,Notification notification*/) throws IOException
+    public void broadcast(Integer gameID, Session excludeSession, ServerMessage message) throws IOException
     {
-        String msg = "Hello I am a broadcast";//notification.toString();
+        //String msg = message.toString();
         //var connection = connections.get(gameID); // This will need a deep copy later if I want to remove stuff in the loop
         for(Session c : connections.get(gameID))//pulls out the sessions from the arrayList
         {
@@ -44,7 +45,7 @@ public class ConnectionManager
             {
                 if(!c.equals(excludeSession))   //this stops a broadcast from going to the Root client.
                 {
-                    c.getRemote().sendString(new Gson().toJson(msg));
+                    c.getRemote().sendString(new Gson().toJson(message));
                 }
             }
             /*else

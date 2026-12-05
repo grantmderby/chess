@@ -6,7 +6,7 @@ public class NotificationMessage extends ServerMessage
     public NotificationMessage(String message)
     {
 
-        super(ServerMessageType.LOAD_GAME);
+        super(ServerMessageType.NOTIFICATION);
         this.message = message;
     }
 

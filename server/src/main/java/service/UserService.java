@@ -61,6 +61,12 @@ public class UserService
         authDao.deleteAuth(authToken);
     }
 
+    public String getUser(String authToken) throws UnauthorizedException, DataAccessException
+    {
+        verifyAuth(authToken);
+        return authDao.getAuth(authToken).username();
+    }
+
     private AuthData createAuth(String username) throws DataAccessException
     {
         String token = UUID.randomUUID().toString();

@@ -108,10 +108,18 @@ public class GameService
 
     public void verifyGameID(int gameID) throws DataAccessException, BadRequestException
     {
-        if(gameDao.getGame(gameID)==null)
+
+        if(gameID==0 || gameDao.getGame(gameID)==null)
         {
             throw new BadRequestException("Specified GameID does not exist");
         }
+    }
+
+    public GameData getGame(String authToken, int gameID) throws UnauthorizedException, DataAccessException, BadRequestException
+    {
+        verifyAuth(authToken);
+        verifyGameID(gameID);
+        return gameDao.getGame(gameID);
     }
 
     public void clearGameData() throws DataAccessException

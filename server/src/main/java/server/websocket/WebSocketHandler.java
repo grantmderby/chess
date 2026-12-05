@@ -1,6 +1,8 @@
 package server.websocket;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
+import com.google.gson.stream.MalformedJsonException;
 import exception.*;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
@@ -11,12 +13,11 @@ import io.javalin.websocket.WsMessageHandler;
 import org.eclipse.jetty.websocket.api.Session;
 import websocket.commands.UserGameCommand;
 import service.*;
+import websocket.messages.*;
 
-//import webSocketMessages.Action;
-//import webSocketMessages.Notification;
 
 import java.io.IOException;
-import java.io.InvalidObjectException;
+
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler
 {
@@ -54,24 +55,25 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
             switch(action.getCommandType())
             {
-                case CONNECT -> connect(authToken,gameID,session);
+                case CONNECT -> connect(authToken,gameID,session,ctx);
                 case MAKE_MOVE -> System.out.println("Make_Move");
-                case LEAVE -> disconnect(gameID,session);
+                case LEAVE -> leave(authToken,gameID,session);
                 case RESIGN -> System.out.println("Resign");
                 default -> throw new IOException();
             }
         }
-        catch (IOException e)
+        catch(MalformedJsonException | JsonSyntaxException e)
         {
-            e.printStackTrace();
-            ctx.send(e.getMessage());
+            var errorMessage = new ErrorMessage("Error: Malformed Json. Something really blew up ;(");
+            ctx.send(new Gson().toJson(errorMessage));
         }
         catch (Exception e)
         {
             e.printStackTrace();
-            ctx.send(e.getMessage());
+            var errorMessage = new ErrorMessage(e.getMessage());
+            ctx.send(new Gson().toJson(errorMessage));
         }
-        ctx.send(ctx.message());
+        //ctx.send(ctx.message());
     }
 
     @Override
@@ -80,19 +82,25 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         System.out.println("Websocket closed");
     }
 
-    private void connect(String authToken, int gameID, Session session) throws UnauthorizedException, DataAccessException, BadRequestException, IOException
+    private void connect(String authToken, int gameID, Session session,WsMessageContext ctx)
+            throws UnauthorizedException, DataAccessException, BadRequestException, IOException
     {
         gameService.verifyAuth(authToken);
         gameService.verifyGameID(gameID);
         connections.add(gameID,session);
-        connections.broadcast(gameID,session);
+        var notifMessage = new NotificationMessage((String.format("Player: %s has joined the game",userService.getUser(authToken))));
+        connections.broadcast(gameID,session,notifMessage);
+        var gameMessage = new GameMessage(gameService.getGame(authToken, gameID).game());
+        ctx.send(new Gson().toJson(gameMessage));
     }
 
-    private void disconnect(int gameID, Session session) throws BadRequestException, DataAccessException, IOException
+    private void leave(String authToken, int gameID, Session session)
+            throws BadRequestException, DataAccessException, IOException, UnauthorizedException
     {
+        gameService.verifyAuth(authToken);
         gameService.verifyGameID(gameID);
-        connections.broadcast(gameID,session);
+        var message = new NotificationMessage((String.format("Player: %s has left the game",userService.getUser(authToken))));
+        connections.broadcast(gameID,session,message);
         connections.remove(gameID, session);
     }
-
 }
