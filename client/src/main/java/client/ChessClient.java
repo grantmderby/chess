@@ -2,6 +2,8 @@ package client;
 
 import chess.ChessBoard;
 import chess.ChessGame;
+import client.websocket.ServerMessageObserver;
+import client.websocket.WebSocketFacade;
 import exception.ResponseException;
 import response.GameInfo;
 
@@ -11,7 +13,7 @@ import java.util.Scanner;
 
 import static ui.EscapeSequences.*;
 
-public class ChessClient
+public class ChessClient implements ServerMessageObserver
 {
     private final ServerFacade server;
     private State state = State.SIGNEDOUT;
@@ -24,6 +26,7 @@ public class ChessClient
     public ChessClient(String serverURL)
     {
         server = new ServerFacade(serverURL);
+        ws = new WebSocketFacade(serverURL);
         board = new ChessGame().getBoard();
         renderer = new BoardMaker();
     }
@@ -61,18 +64,46 @@ public class ChessClient
             String[] tokens = input.toLowerCase().split(" ");
             String cmd = (tokens.length > 0) ? tokens[0] : "help";
             String[] params = Arrays.copyOfRange(tokens,1,tokens.length);
-            return switch(cmd)
+            if(state == State.SIGNEDOUT)
             {
-                case "register" -> registerUser(params);
-                case "login" -> loginUser(params);
-                case "creategame" -> createGame(params);
-                case "joingame" -> joinGame(params);
-                case "observegame" -> observeGame(params);
-                case "listgames" -> listGames();
-                case "logout" -> logoutUser();
-                case "quit" -> "quit";
-                default -> help();
-            };
+                return switch(cmd)
+                {
+                    case "register" -> registerUser(params);
+                    case "login" -> loginUser(params);
+                    case "quit" -> "quit";
+                    default -> help();
+                };
+            }
+            else if (state == State.SIGNEDIN)
+            {
+                return switch(cmd)
+                {
+                    case "creategame" -> createGame(params);
+                    case "joingame" -> joinGame(params);
+                    case "observegame" -> observeGame(params);
+                    case "listgames" -> listGames();
+                    case "logout" -> logoutUser();
+                    case "quit" -> "quit";
+                    default -> help();
+                };
+            }
+            else if (state == State.PLAYING)
+            {
+                return switch(cmd)
+                {
+                    case "redraw" -> "redraw";
+                    case "highlight" -> "highlight" + params[0];
+                    case "makemove" -> "makeMove" + params[0];
+                    case "resign" -> "resign";
+                    case "leave" -> "leave";
+                    case "quit" -> "quit";
+                    default -> help();
+                };
+            }
+            else
+            {
+                throw new ResponseException(400, "Error: Invalid state");
+            }
         }catch (ResponseException ex)
         {
             return ex.getMessage();
@@ -85,16 +116,9 @@ public class ChessClient
 
     public String help()
     {
-        if (state == State.SIGNEDOUT)
+       if (state==State.SIGNEDIN)
         {
             return """
-                    - help
-                    - register <username> <password> <email> (Create a chess account)
-                    - login <username> <password>
-                    - quit (closes the application)
-                    """;
-        }
-        return """
                 - help
                 - listGames (List the games available to play or observe)
                 - createGame <gameName> (What would you like to name the new game?)
@@ -103,6 +127,28 @@ public class ChessClient
                 - logout
                 - quit (closes the application)
                 """;
+        }
+        else if (state==State.PLAYING)
+        {
+            return """
+                - help
+                - redraw (redraws the board)
+                - highlight <position> (ie: entering e2 highlights all valid moves of the piece at e2.)
+                - makeMove <position 1, position 2> (ie: entering e2e4 moves the piece at e2 to e4, if valid.)
+                - resign (forfeit the game)
+                - leave (leave the game, you can come back later)
+                - quit (closes the application)
+                """;
+        }
+        else
+        {
+            return """
+                    - help
+                    - register <username> <password> <email> (Create a chess account)
+                    - login <username> <password>
+                    - quit (closes the application)
+                    """;
+        }
     }
 
     private String registerUser(String... params) throws ResponseException
@@ -205,7 +251,9 @@ public class ChessClient
                     var gameInfo = lastListedGames.get(gameNumber - 1);
                     server.joinGame(token, playerColor, gameInfo.gameID());
                     listGames();
+                    //var webSocketFacade = new WebSocketFacade(this);
                     System.out.println(renderer.boardRenderer(playerColor, board));
+                    state = State.PLAYING;
                     return String.format("%s has joined game %s as color %s\n" + help(),
                             currentUser,
                             gameInfo.gameName(),
