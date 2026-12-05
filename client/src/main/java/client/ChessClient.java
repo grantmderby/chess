@@ -22,11 +22,12 @@ public class ChessClient implements ServerMessageObserver
     private List<GameInfo> lastListedGames;
     private final BoardMaker renderer;
     private final ChessBoard board;
+    private final WebSocketFacade ws;
 
     public ChessClient(String serverURL)
     {
         server = new ServerFacade(serverURL);
-        ws = new WebSocketFacade(serverURL);
+        ws = new WebSocketFacade(serverURL, this);
         board = new ChessGame().getBoard();
         renderer = new BoardMaker();
     }
@@ -251,7 +252,7 @@ public class ChessClient implements ServerMessageObserver
                     var gameInfo = lastListedGames.get(gameNumber - 1);
                     server.joinGame(token, playerColor, gameInfo.gameID());
                     listGames();
-                    //var webSocketFacade = new WebSocketFacade(this);
+                    //ws.joinGame()
                     System.out.println(renderer.boardRenderer(playerColor, board));
                     state = State.PLAYING;
                     return String.format("%s has joined game %s as color %s\n" + help(),
