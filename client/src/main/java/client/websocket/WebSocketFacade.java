@@ -31,19 +31,35 @@ public class WebSocketFacade extends Endpoint
                 @Override
                 public void onMessage(String message)
                 {
-                    ServerMessage notification = new Gson().fromJson(message,ServerMessage.class);
-                    switch(notification.getServerMessageType())
+                    ServerMessage serverMessage = new Gson().fromJson(message,ServerMessage.class);
+                    switch(serverMessage.getServerMessageType())
                     {
                         case ERROR ->
                         {
-                            ErrorMessage
+                            ErrorMessage errorMessage = new Gson().fromJson(message, ErrorMessage.class);
+                            serverMessageObserver.notify(errorMessage);
+                        }
+                        case LOAD_GAME ->
+                        {
+                            GameMessage gameMessage = new Gson().fromJson(message, GameMessage.class);
+                            serverMessageObserver.notify(gameMessage);
+                        }
+                        case NOTIFICATION ->
+                        {
+                            NotificationMessage notificationMessage = new Gson().fromJson(message, NotificationMessage.class);
+                            serverMessageObserver.notify(notificationMessage);
+                        }
+                        default ->
+                        {
+                            throw new RuntimeException("onMessage of WebSocketFacade did not receive a message type. ;(");
                         }
                     }
-                    serverMessageObserver.notify(notification);
-                }//I feel like this'll need a switch statement
+
+                }
             });
         } catch (URISyntaxException | DeploymentException | IOException e)
         {
+            e.printStackTrace();
             throw new RuntimeException(e);
         }
     }
