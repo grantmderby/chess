@@ -4,10 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import chess.ChessMove;
+import chess.InvalidMoveException;
+import com.google.gson.Gson;
 import dataaccess.*;
 import model.*;
 import response.*;
 import exception.*;
+import websocket.messages.ErrorMessage;
 
 
 public class GameService
@@ -96,6 +100,14 @@ public class GameService
             throw new BadRequestException("Did not provide a valid player color");
         }
 
+    }
+
+    public void makeMove(String authToken, int gameID, ChessMove move) throws UnauthorizedException, BadRequestException, DataAccessException, InvalidMoveException
+    {
+        var game = getGame(authToken,gameID);
+        game.game().makeMove(move);
+        var updatedGame = new GameData(game.gameId(),game.whiteUsername(),game.blackUsername(),game.gameName(),game.game());
+        gameDao.updateGame(updatedGame);
     }
 
     public void verifyAuth(String authToken) throws DataAccessException, UnauthorizedException

@@ -1,5 +1,6 @@
 package server.websocket;
 
+import chess.*;
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.stream.MalformedJsonException;
@@ -12,7 +13,7 @@ import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
 import model.GameData;
 import org.eclipse.jetty.websocket.api.Session;
-import websocket.commands.UserGameCommand;
+import websocket.commands.*;
 import service.*;
 import websocket.messages.*;
 
@@ -46,7 +47,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(WsMessageContext ctx)
     {
-        System.out.println("Received: " + ctx.message());
+        //System.out.println("Received: " + ctx.message());
         try
         {
             UserGameCommand action = new Gson().fromJson(ctx.message(), UserGameCommand.class);
@@ -58,7 +59,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             switch(action.getCommandType())
             {
                 case CONNECT -> connect(authToken,gameID,session,ctx);
-                case MAKE_MOVE -> System.out.println("Make_Move");
+                case MAKE_MOVE ->
+                {
+                    MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(),MakeMoveCommand.class);
+                    makeMove(authToken,gameID,moveCommand.getMove(),session, ctx);
+                }
                 case LEAVE -> leave(authToken,gameID,session);
                 case RESIGN -> System.out.println("Resign");
                 default -> throw new IOException();
@@ -85,7 +90,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         System.out.println("Websocket closed");
     }
 
-    private void connect(String authToken, int gameID, Session session,WsMessageContext ctx)
+    private void connect(String authToken, int gameID, Session session, WsMessageContext ctx)
             throws UnauthorizedException, DataAccessException, BadRequestException, IOException
     {
         gameService.verifyAuth(authToken);
@@ -96,10 +101,67 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         var game = gameService.getGame(authToken, gameID);
         String team = teamGetter(game,username);
         var gameMessage = new GameMessage(game);
-        var notifMessage = new NotificationMessage((String.format("Player: %s has joined the game as %s",username,team)));
+        var notifMessage = new NotificationMessage((String.format("%s has joined the game as %s",username,team)));
 
         connections.broadcast(gameID,session,notifMessage);
         ctx.send(new Gson().toJson(gameMessage));
+    }
+
+    private void makeMove(String authToken, int gameID, ChessMove move, Session session, WsMessageContext ctx)
+            throws UnauthorizedException, DataAccessException, BadRequestException, IOException
+    {
+        gameService.verifyAuth(authToken);
+        gameService.verifyGameID(gameID);
+        var username = userService.getUser(authToken);
+        var game = gameService.getGame(authToken,gameID);
+        var team = teamGetter(game,username);
+
+        if(team.equals("observer"))
+        {
+            var errorMessage = new ErrorMessage("Error: Observers cannot make moves");
+            ctx.send(new Gson().toJson(errorMessage));
+            return;
+        }
+
+        try
+        {
+            gameService.makeMove(authToken,gameID,move);
+        }
+        catch (InvalidMoveException e)
+        {
+            var errorMessage = new ErrorMessage(e.getMessage());
+            ctx.send(new Gson().toJson(errorMessage));
+            return;
+        }
+
+        game = gameService.getGame(authToken,gameID);
+
+        var gameMessage = new GameMessage(game);
+        connections.broadcast(gameID,session,gameMessage);
+
+        var notifMessage = new NotificationMessage((String.format("%s has made the move %s",username,move)));
+        connections.broadcast(gameID,session,notifMessage);
+
+        if(team.equals("white"))
+        {
+            if(game.game().isInCheckmate(ChessGame.TeamColor.BLACK))
+            {
+                var statusMessage = new NotificationMessage(String.format("%s is in checkmate!",game.blackUsername()));
+                connections.broadcast(gameID,session,statusMessage);
+            }
+
+            else if(game.game().isInCheck(ChessGame.TeamColor.BLACK))
+            {
+                var statusMessage = new NotificationMessage(String.format("%s is in check!",game.blackUsername()));
+                connections.broadcast(gameID,session,statusMessage);
+            }
+
+            else if(game.game().isInStalemate(ChessGame.TeamColor.BLACK))
+            {
+                var statusMessage = new NotificationMessage("The game is a stalemate!");
+                connections.broadcast(gameID,session,statusMessage);
+            }
+        }
     }
 
     private void leave(String authToken, int gameID, Session session)
@@ -108,7 +170,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         gameService.verifyAuth(authToken);
         gameService.verifyGameID(gameID);
 
-        var message = new NotificationMessage((String.format("Player: %s has left the game",userService.getUser(authToken))));
+        var message = new NotificationMessage((String.format("%s has left the game",userService.getUser(authToken))));
 
         connections.broadcast(gameID,session,message);
         connections.remove(session);
@@ -119,11 +181,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String team;
         if(Objects.equals(game.whiteUsername(), username))
         {
-            team ="white";
+            team = "white";
         }
         else if (Objects.equals(game.blackUsername(), username))
         {
-            team ="black";
+            team = "black";
         }
         else
         {
