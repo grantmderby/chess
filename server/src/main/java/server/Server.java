@@ -35,7 +35,7 @@ public class Server
 
     public Server()
     {
-        this.webSocketHandler = new WebSocketHandler();
+
 
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
@@ -50,6 +50,7 @@ public class Server
         this.userService = new UserService(userDao, authDao);
         this.gameService = new GameService(authDao, gameDao);
         this.clearService = new ClearService(userDao, authDao, gameDao);
+        this.webSocketHandler = new WebSocketHandler(userService,gameService,clearService);
 
 
         javalin.post("/user",this::registerHandler);

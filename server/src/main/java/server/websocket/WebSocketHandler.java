@@ -20,7 +20,17 @@ import java.io.InvalidObjectException;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler
 {
+    UserService userService;
     GameService gameService;
+    ClearService clearService;
+
+    public WebSocketHandler(UserService userService, GameService gameService, ClearService clearService)
+    {
+        this.userService = userService;
+        this.gameService = gameService;
+        this.clearService = clearService;
+    }
+
     private final ConnectionManager connections = new ConnectionManager();
 
     @Override
@@ -37,17 +47,29 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         try
         {
             UserGameCommand action = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+
+            var authToken = action.getAuthToken();
+            var gameID = action.getGameID();
+            var session = ctx.session;
+
             switch(action.getCommandType())
             {
-                case CONNECT -> connect(action.getAuthToken(),action.getGameID(),ctx.session);
-                case MAKE_MOVE -> System.out.println("MakeMove");
-                case LEAVE -> System.out.println("Leave");
+                case CONNECT -> connect(authToken,gameID,session);
+                case MAKE_MOVE -> System.out.println("Make_Move");
+                case LEAVE -> disconnect(gameID,session);
                 case RESIGN -> System.out.println("Resign");
                 default -> throw new IOException();
             }
-        } catch (IOException ex)
+        }
+        catch (IOException e)
         {
-            ex.printStackTrace();
+            e.printStackTrace();
+            ctx.send(e.getMessage());
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            ctx.send(e.getMessage());
         }
         ctx.send(ctx.message());
     }
@@ -58,16 +80,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         System.out.println("Websocket closed");
     }
 
-    private void connect(String authToken, int gameID, Session session) throws UnauthorizedException, DataAccessException, BadRequestException
+    private void connect(String authToken, int gameID, Session session) throws UnauthorizedException, DataAccessException, BadRequestException, IOException
     {
         gameService.verifyAuth(authToken);
         gameService.verifyGameID(gameID);
         connections.add(gameID,session);
+        connections.broadcast(gameID,session);
     }
 
-    private void disconnect(int gameID, Session session) throws BadRequestException, DataAccessException
+    private void disconnect(int gameID, Session session) throws BadRequestException, DataAccessException, IOException
     {
         gameService.verifyGameID(gameID);
+        connections.broadcast(gameID,session);
         connections.remove(gameID, session);
     }
 

@@ -1,0 +1,19 @@
+package websocket.messages;
+
+import chess.ChessGame;
+
+public class ErrorMessage extends ServerMessage
+{
+    private final String errorMessage;
+    public ErrorMessage(String errorMessage)
+    {
+
+        super(ServerMessageType.LOAD_GAME);
+        this.errorMessage = errorMessage;
+    }
+
+    public String getErrorMessage()
+    {
+        return errorMessage;
+    }
+}

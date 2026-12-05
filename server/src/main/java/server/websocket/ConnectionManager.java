@@ -1,5 +1,6 @@
 package server.websocket;
 
+import com.google.gson.Gson;
 import org.eclipse.jetty.websocket.api.Session;
 //import webSocketMessages.Notification;
 
@@ -43,7 +44,7 @@ public class ConnectionManager
             {
                 if(!c.equals(excludeSession))   //this stops a broadcast from going to the Root client.
                 {
-                    c.getRemote().sendString(msg);
+                    c.getRemote().sendString(new Gson().toJson(msg));
                 }
             }
             /*else

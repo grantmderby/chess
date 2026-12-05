@@ -8,36 +8,44 @@ import java.util.Objects;
  * Note: You can add to this class, but you should not alter the existing
  * methods.
  */
-public class ServerMessage {
+public class ServerMessage
+{
     ServerMessageType serverMessageType;
 
-    public enum ServerMessageType {
+    public enum ServerMessageType
+    {
         LOAD_GAME,
         ERROR,
         NOTIFICATION
     }
 
-    public ServerMessage(ServerMessageType type) {
+    public ServerMessage(ServerMessageType type)
+    {
         this.serverMessageType = type;
     }
 
-    public ServerMessageType getServerMessageType() {
+    public ServerMessageType getServerMessageType()
+    {
         return this.serverMessageType;
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) {
+    public boolean equals(Object o)
+    {
+        if (this == o)
+        {
             return true;
         }
-        if (!(o instanceof ServerMessage that)) {
+        if (!(o instanceof ServerMessage that))
+        {
             return false;
         }
         return getServerMessageType() == that.getServerMessageType();
     }
 
     @Override
-    public int hashCode() {
+    public int hashCode()
+    {
         return Objects.hash(getServerMessageType());
     }
 }

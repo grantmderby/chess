@@ -79,8 +79,6 @@ public class ServerFacade
         handleResponse(response,null);
     }
 
-    //observeGame
-
     private HttpRequest buildRequest(String method, String path, Object body, String authToken)
     {
         var request = HttpRequest.newBuilder()
