@@ -128,6 +128,7 @@ public class ChessClient implements ServerMessageObserver
                 {
                     GameMessage gameMessage = (GameMessage) message;
                     game = gameMessage.getGame();
+                    System.out.println(currentUser + " " + game.blackUsername());
                     if(Objects.equals(currentUser, game.blackUsername()))
                     {
                         playerColor="BLACK";

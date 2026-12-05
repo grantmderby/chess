@@ -20,19 +20,12 @@ public class ConnectionManager
         connections.computeIfAbsent(gameID, i -> new ArrayList<>()).add(session);
     }
 
-    public void remove(Integer gameID, Session session)
+    public void remove(Session session)
     {
-        if(gameID!=null)
-        {
-            connections.remove(gameID);
-        }
-        else
-        {
-            for(List<Session> listSession : connections.values())
+        for(List<Session> listSession : connections.values())
             {
                 listSession.remove(session);
             }
-        }
     }
 
     public void broadcast(Integer gameID, Session excludeSession, ServerMessage message) throws IOException

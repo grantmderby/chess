@@ -10,7 +10,6 @@ import java.util.Objects;
 import static ui.EscapeSequences.*;
 
 
-
 public class BoardMaker
 {
 
@@ -18,63 +17,95 @@ public class BoardMaker
     {
         StringBuilder result = new StringBuilder();
         result.append(SET_TEXT_COLOR_BLUE + EMPTY);
-        for(char c = 'a'; c<='h';c++)
-        {
-            result.append(c).append("\u2003 ");
-        }
+        columnLetterPrint(playerColor, result);
+
         result.append("\n");
-        for (int i = 0; i < 8; i++)
+
+        if (Objects.equals(playerColor, "WHITE"))
         {
-            if(Objects.equals(playerColor, "WHITE"))
+            for (int i = 0; i < 8; i++)
             {
                 result.append(8 - i).append(" ");
-            }
-            else
-            {
-                result.append(i+1).append(" ");
-            }
 
-            for (int k = 0; k < 8; k++)
-            {
-                if((i+k)%2==1)
+                for (int k = 0; k < 8; k++)
                 {
-                    result.append(SET_BG_COLOR_DARK_GREY);
+                    if ((i + k) % 2 == 1)
+                    {
+                        result.append(SET_BG_COLOR_DARK_GREY);
+                    } else
+                    {
+                        result.append(SET_BG_COLOR_WHITE);
+                    }
+
+                    symbolFor(i, k, board, result);
+
+                    result.append(RESET_BG_COLOR);
                 }
-                else
-                {
-                    result.append(SET_BG_COLOR_WHITE);
-                }
-
-
-                symbolFor(i, k, board, result);
-
-                result.append(RESET_BG_COLOR);
-            }
-            if(Objects.equals(playerColor, "WHITE"))
-            {
                 result.append(" ").append(8 - i).append("\n");
             }
-            else
-            {
-                result.append(i+1).append(" ").append("\n");
-            }
+        }
 
+        if (Objects.equals(playerColor, "BLACK"))
+        {
+            for (int i = 8; i > 0; i--)
+            {
+                result.append(i + 1).append(" ");
+
+                for (int k = 8; k > 0; k--)
+                {
+                    if ((i + k) % 2 == 1)
+                    {
+                        result.append(SET_BG_COLOR_DARK_GREY);
+                    } else
+                    {
+                        result.append(SET_BG_COLOR_WHITE);
+                    }
+                    symbolFor(i, k, board, result);
+
+                    result.append(RESET_BG_COLOR);
+                }
+                result.append(i + 1).append(" ").append("\n");
+            }
         }
         result.append(EMPTY);
-        for(char c = 'a'; c<='h';c++)
-        {
-            result.append(c).append("\u2003 ");
-        }
+        columnLetterPrint(playerColor, result);
 
         return "" + result;
     }
 
+    private void columnLetterPrint(String playerColor, StringBuilder result)
+    {
+        if (Objects.equals(playerColor, "WHITE"))
+        {
+            for (char c = 'a'; c <= 'h'; c++)
+            {
+                result.append(c).append("\u2003 ");
+            }
+        } else
+        {
+            for (char c = 'h'; c >= 'a'; c--)
+            {
+                result.append(c).append("\u2003 ");
+            }
+        }
+    }
+
     private void symbolFor(int i, int k, ChessBoard board, StringBuilder result)
     {
-        var piece = board.getPiece(new ChessPosition(i+1,k+1));
+        var piece = board.getPiece(new ChessPosition(i + 1, k + 1));
         if (piece != null)
         {
-            if(piece.getTeamColor() == ChessGame.TeamColor.BLACK)
+            if (piece.getTeamColor() == ChessGame.TeamColor.BLACK)
+            {
+                pieceSelector(result,
+                        piece,
+                        BLACK_KING,
+                        BLACK_QUEEN,
+                        BLACK_KNIGHT,
+                        BLACK_ROOK,
+                        BLACK_BISHOP,
+                        BLACK_PAWN);
+            } else
             {
                 pieceSelector(result,
                         piece,
@@ -85,20 +116,7 @@ public class BoardMaker
                         WHITE_BISHOP,
                         WHITE_PAWN);
             }
-
-            else
-            {
-                pieceSelector(result,
-                        piece,
-                        BLACK_KING,
-                        BLACK_QUEEN,
-                        BLACK_KNIGHT,
-                        BLACK_ROOK,
-                        BLACK_BISHOP,
-                        BLACK_PAWN);
-            }
-        }
-        else
+        } else
         {
             result.append(EMPTY);
         }
@@ -106,21 +124,21 @@ public class BoardMaker
 
     private void pieceSelector(StringBuilder result,
                                ChessPiece piece,
-                               String blackKing,
-                               String blackQueen,
-                               String blackKnight,
-                               String blackRook,
-                               String blackBishop,
-                               String blackPawn)
+                               String king,
+                               String queen,
+                               String knight,
+                               String rook,
+                               String bishop,
+                               String pawn)
     {
         switch (piece.getPieceType())
         {
-            case ChessPiece.PieceType.KING -> result.append(blackKing);
-            case ChessPiece.PieceType.QUEEN -> result.append(blackQueen);
-            case ChessPiece.PieceType.KNIGHT -> result.append(blackKnight);
-            case ChessPiece.PieceType.ROOK -> result.append(blackRook);
-            case ChessPiece.PieceType.BISHOP -> result.append(blackBishop);
-            case ChessPiece.PieceType.PAWN -> result.append(blackPawn);
+            case ChessPiece.PieceType.KING -> result.append(king);
+            case ChessPiece.PieceType.QUEEN -> result.append(queen);
+            case ChessPiece.PieceType.KNIGHT -> result.append(knight);
+            case ChessPiece.PieceType.ROOK -> result.append(rook);
+            case ChessPiece.PieceType.BISHOP -> result.append(bishop);
+            case ChessPiece.PieceType.PAWN -> result.append(pawn);
         }
     }
 }

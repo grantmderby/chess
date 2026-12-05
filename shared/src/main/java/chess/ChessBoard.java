@@ -134,13 +134,19 @@ public class ChessBoard
             addPiece(new ChessPosition(i, 1), new ChessPiece(teamColor, ChessPiece.PieceType.ROOK));
             addPiece(new ChessPosition(i, 2), new ChessPiece(teamColor, ChessPiece.PieceType.KNIGHT));
             addPiece(new ChessPosition(i, 3), new ChessPiece(teamColor, ChessPiece.PieceType.BISHOP));
-            addPiece(new ChessPosition(i, 4), new ChessPiece(teamColor, ChessPiece.PieceType.QUEEN));
-            addPiece(new ChessPosition(i, 5), new ChessPiece(teamColor, ChessPiece.PieceType.KING));
             addPiece(new ChessPosition(i, 6), new ChessPiece(teamColor, ChessPiece.PieceType.BISHOP));
             addPiece(new ChessPosition(i, 7), new ChessPiece(teamColor, ChessPiece.PieceType.KNIGHT));
             addPiece(new ChessPosition(i, 8), new ChessPiece(teamColor, ChessPiece.PieceType.ROOK));
             teamColor = ChessGame.TeamColor.BLACK;
         }
+
+        addPiece(new ChessPosition(8, 4), new ChessPiece(teamColor, ChessPiece.PieceType.QUEEN));
+        addPiece(new ChessPosition(8, 5), new ChessPiece(teamColor, ChessPiece.PieceType.KING));
+
+        teamColor = ChessGame.TeamColor.WHITE;
+
+        addPiece(new ChessPosition(1, 4), new ChessPiece(teamColor, ChessPiece.PieceType.QUEEN));
+        addPiece(new ChessPosition(1, 5), new ChessPiece(teamColor, ChessPiece.PieceType.KING));
 
         for (int i = 1; i <= 8; i++)
         {

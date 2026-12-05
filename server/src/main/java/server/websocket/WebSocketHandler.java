@@ -81,6 +81,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleClose(WsCloseContext ctx)
     {
+        connections.remove(ctx.session);
         System.out.println("Websocket closed");
     }
 
@@ -110,7 +111,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         var message = new NotificationMessage((String.format("Player: %s has left the game",userService.getUser(authToken))));
 
         connections.broadcast(gameID,session,message);
-        connections.remove(gameID, session);
+        connections.remove(session);
     }
 
     private static String teamGetter(GameData game, String username)
