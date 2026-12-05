@@ -58,10 +58,7 @@ public class GameService
     public void joinGame(String authToken, String playerColor, int gameID)
             throws DataAccessException, UnauthorizedException, BadRequestException, AlreadyTakenException
     {
-        if(gameID == 0)
-        {
-            throw new BadRequestException("No gameID was given");
-        }
+        verifyGameID(gameID);
         verifyAuth(authToken);
 
         var game = gameDao.getGame(gameID);
@@ -100,6 +97,33 @@ public class GameService
             throw new BadRequestException("Did not provide a valid player color");
         }
 
+    }
+
+    public void leaveGame(String authToken, int gameID) throws BadRequestException, DataAccessException, UnauthorizedException
+    {
+        verifyGameID(gameID);
+        verifyAuth(authToken);
+        var username = authDao.getAuth(authToken).username();
+        var game = gameDao.getGame(gameID);
+
+        if(Objects.equals(username, game.whiteUsername()))
+        {
+            var newGame = new GameData(game.gameId(),
+                    null,
+                    game.blackUsername(),
+                    game.gameName(),
+                    game.game());
+            gameDao.updateGame(newGame);
+        }
+        if(Objects.equals(username, game.blackUsername()))
+        {
+            var newGame = new GameData(game.gameId(),
+                    game.whiteUsername(),
+                    null,
+                    game.gameName(),
+                    game.game());
+            gameDao.updateGame(newGame);
+        }
     }
 
     public void makeMove(String authToken, int gameID, ChessMove move) throws UnauthorizedException, BadRequestException, DataAccessException, InvalidMoveException

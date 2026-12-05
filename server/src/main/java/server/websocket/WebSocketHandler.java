@@ -47,7 +47,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(WsMessageContext ctx)
     {
-        //System.out.println("Received: " + ctx.message());
         try
         {
             UserGameCommand action = new Gson().fromJson(ctx.message(), UserGameCommand.class);
@@ -223,9 +222,54 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         gameService.verifyGameID(gameID);
 
         var message = new NotificationMessage((String.format("%s has left the game",userService.getUser(authToken))));
+        
+        gameService.leaveGame(authToken,gameID);
 
         connections.broadcast(gameID,session,message);
         connections.remove(session);
+    }
+    
+    private void resign(String authToken, int gameID, Session session, WsMessageContext ctx)
+            throws UnauthorizedException, DataAccessException, BadRequestException, IOException
+    {
+        gameService.verifyAuth(authToken);
+        gameService.verifyGameID(gameID);
+        var username = userService.getUser(authToken);
+        var game = gameService.getGame(authToken,gameID);
+        var team = teamGetter(game,username);
+
+        if(game.game().getGameOver())
+        {
+            var errorMessage = new ErrorMessage("Error: This game has ended");
+            ctx.send(new Gson().toJson(errorMessage));
+            return;
+        }
+
+        if(team.equals("white") && game.game().getTeamTurn()!= ChessGame.TeamColor.WHITE)
+        {
+            var errorMessage = new ErrorMessage("Error: You can only resign during your turn");
+            ctx.send(new Gson().toJson(errorMessage));
+            return;
+        }
+
+        if(team.equals("black") && game.game().getTeamTurn()!= ChessGame.TeamColor.BLACK)
+        {
+            var errorMessage = new ErrorMessage("Error: You can only resign during your turn");
+            ctx.send(new Gson().toJson(errorMessage));
+            return;
+        }
+
+        if(team.equals("observer"))
+        {
+            var errorMessage = new ErrorMessage("Error: Observers cannot resign");
+            ctx.send(new Gson().toJson(errorMessage));
+            return;
+        }
+
+        gameService.setGameOver(authToken,gameID);
+        var statusMessage = new NotificationMessage(String.format("%s has resigned!",username));
+        connections.broadcast(gameID,session,statusMessage);
+        ctx.send(new NotificationMessage("You have resigned!"));
     }
 
     private static String teamGetter(GameData game, String username)

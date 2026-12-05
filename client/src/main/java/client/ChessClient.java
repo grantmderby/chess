@@ -1,7 +1,5 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
 import client.websocket.ServerMessageObserver;
 import client.websocket.WebSocketFacade;
 import exception.ResponseException;
@@ -32,7 +30,6 @@ public class ChessClient implements ServerMessageObserver
     {
         server = new ServerFacade(serverURL);
         ws = new WebSocketFacade(serverURL, this);
-        //board = new ChessGame().getBoard();
         renderer = new BoardMaker();
     }
 
@@ -96,11 +93,11 @@ public class ChessClient implements ServerMessageObserver
             {
                 return switch(cmd)
                 {
-                    case "redraw" -> "redraw";
+                    case "redraw" -> redraw();
                     case "highlight" -> "highlight" + params[0];
                     case "makemove" -> "makeMove" + params[0];
-                    case "resign" -> "resign";
-                    case "leave" -> "leave";
+                    case "resign" -> resign();
+                    case "leave" -> leave();
                     case "quit" -> "quit";
                     default -> help();
                 };
@@ -188,6 +185,35 @@ public class ChessClient implements ServerMessageObserver
                     """;
         }
     }
+
+    private String redraw()
+    {
+        return String.format(renderer.boardRenderer(playerColor, game.game().getBoard()) + SET_TEXT_COLOR_GREEN + "\n" + help());
+    }
+
+    private String resign()
+    {
+        System.out.println("Are you sure you wish to resign? <Y/N>");
+        Scanner scanner = new Scanner(System.in);
+        String line = scanner.nextLine();
+        if(Objects.equals(line.toLowerCase(), "y"))
+        {
+            ws.resign(token,game.gameId());
+        }
+        return help();
+    }
+
+    private String leave()
+    {
+        ws.leave(token,game.gameId());
+        state = State.SIGNEDIN;
+        return help();
+    }
+
+    /*private String makeMove(String... params)
+    {
+
+    }*/
 
     private String registerUser(String... params) throws ResponseException
     {
