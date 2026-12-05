@@ -14,8 +14,10 @@ import java.util.Objects;
  */
 public class ChessPiece
 {
-    private final ChessGame.TeamColor pieceColor;
-    private final PieceType type;
+    @SuppressWarnings("FieldMayBeFinal") // If these are made final, GSON throws a warning. The IDE recommends making them final.
+    private ChessGame.TeamColor pieceColor;
+    @SuppressWarnings("FieldMayBeFinal")
+    private PieceType type;
 
     @Override
     public boolean equals(Object o)

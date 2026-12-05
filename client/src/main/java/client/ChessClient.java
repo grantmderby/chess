@@ -5,10 +5,13 @@ import chess.ChessGame;
 import client.websocket.ServerMessageObserver;
 import client.websocket.WebSocketFacade;
 import exception.ResponseException;
+import model.GameData;
 import response.GameInfo;
+import websocket.messages.*;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Scanner;
 
 import static ui.EscapeSequences.*;
@@ -21,14 +24,15 @@ public class ChessClient implements ServerMessageObserver
     private String currentUser;
     private List<GameInfo> lastListedGames;
     private final BoardMaker renderer;
-    private final ChessBoard board;
+    private GameData game;
+    String playerColor;
     private final WebSocketFacade ws;
 
     public ChessClient(String serverURL)
     {
         server = new ServerFacade(serverURL);
         ws = new WebSocketFacade(serverURL, this);
-        board = new ChessGame().getBoard();
+        //board = new ChessGame().getBoard();
         renderer = new BoardMaker();
     }
 
@@ -111,11 +115,43 @@ public class ChessClient implements ServerMessageObserver
         }
     }
 
-    private void printPrompt() {
-        System.out.print("\n" + ">>> " + SET_TEXT_COLOR_GREEN);
+    public void notify(ServerMessage message)
+    {
+        switch(message.getServerMessageType())
+        {
+            case ERROR ->
+                {
+                    ErrorMessage errorMessage = (ErrorMessage) message;
+                    System.out.println(SET_TEXT_COLOR_RED + "Error: " + errorMessage.getErrorMessage() + "\n" + SET_TEXT_COLOR_GREEN + help());
+                }
+            case LOAD_GAME ->
+                {
+                    GameMessage gameMessage = (GameMessage) message;
+                    game = gameMessage.getGame();
+                    if(Objects.equals(currentUser, game.blackUsername()))
+                    {
+                        playerColor="BLACK";
+                    }
+                    else
+                    {
+                        playerColor="WHITE";
+                    }
+                    System.out.println(renderer.boardRenderer(playerColor, game.game().getBoard()) + SET_TEXT_COLOR_GREEN + "\n" + help());
+                }
+            case NOTIFICATION ->
+                {
+                    NotificationMessage notifMessage = (NotificationMessage) message;
+                    System.out.println(SET_TEXT_COLOR_YELLOW + notifMessage.getNotifMessage() + SET_TEXT_COLOR_GREEN + "\n" +  help());
+                }
+        }
+        printPrompt();
     }
 
-    public String help()
+    private void printPrompt() {
+        System.out.print(SET_TEXT_COLOR_GREEN + "\n" + ">>> ");
+    }
+
+    private String help()
     {
        if (state==State.SIGNEDIN)
         {
@@ -252,8 +288,7 @@ public class ChessClient implements ServerMessageObserver
                     var gameInfo = lastListedGames.get(gameNumber - 1);
                     server.joinGame(token, playerColor, gameInfo.gameID());
                     listGames();
-                    //ws.joinGame()
-                    System.out.println(renderer.boardRenderer(playerColor, board));
+                    ws.connect(token,gameInfo.gameID());
                     state = State.PLAYING;
                     return String.format("%s has joined game %s as color %s\n" + help(),
                             currentUser,
@@ -280,7 +315,7 @@ public class ChessClient implements ServerMessageObserver
                 if(gameNumber <= lastListedGames.size() && gameNumber>0)
                 {
                     var gameInfo = lastListedGames.get(gameNumber-1);
-                    System.out.println(renderer.boardRenderer("WHITE",board));
+                    System.out.println(renderer.boardRenderer("WHITE",game.game().getBoard()));
                     return String.format("%s is observing game %s\n" + help(), currentUser, gameInfo.gameName());
                 }
                 throw new ResponseException(400, "Error: the game number you chose does not exist\n" + help());
