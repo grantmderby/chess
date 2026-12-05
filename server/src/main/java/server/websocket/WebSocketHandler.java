@@ -10,6 +10,7 @@ import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
+import model.GameData;
 import org.eclipse.jetty.websocket.api.Session;
 import websocket.commands.UserGameCommand;
 import service.*;
@@ -17,6 +18,7 @@ import websocket.messages.*;
 
 
 import java.io.IOException;
+import java.util.Objects;
 
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler
@@ -88,9 +90,14 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         gameService.verifyAuth(authToken);
         gameService.verifyGameID(gameID);
         connections.add(gameID,session);
-        var notifMessage = new NotificationMessage((String.format("Player: %s has joined the game",userService.getUser(authToken))));
+
+        var username = userService.getUser(authToken);
+        var game = gameService.getGame(authToken, gameID);
+        String team = teamGetter(game,username);
+        var gameMessage = new GameMessage(game);
+        var notifMessage = new NotificationMessage((String.format("Player: %s has joined the game as %s",username,team)));
+
         connections.broadcast(gameID,session,notifMessage);
-        var gameMessage = new GameMessage(gameService.getGame(authToken, gameID).game());
         ctx.send(new Gson().toJson(gameMessage));
     }
 
@@ -99,8 +106,28 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     {
         gameService.verifyAuth(authToken);
         gameService.verifyGameID(gameID);
+
         var message = new NotificationMessage((String.format("Player: %s has left the game",userService.getUser(authToken))));
+
         connections.broadcast(gameID,session,message);
         connections.remove(gameID, session);
+    }
+
+    private static String teamGetter(GameData game, String username)
+    {
+        String team;
+        if(Objects.equals(game.whiteUsername(), username))
+        {
+            team ="white";
+        }
+        else if (Objects.equals(game.blackUsername(), username))
+        {
+            team ="black";
+        }
+        else
+        {
+            team = "observer";
+        }
+        return team;
     }
 }
