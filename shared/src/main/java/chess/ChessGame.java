@@ -12,7 +12,7 @@ import java.util.Objects;
  */
 public class ChessGame
 {
-
+    boolean gameOver = false;
     @Override
     public boolean equals(Object o)
     {
@@ -59,6 +59,16 @@ public class ChessGame
     public void setTeamTurn(TeamColor team)
     {
         this.teamTurn = team;
+    }
+
+    public boolean getGameOver()
+    {
+        return gameOver;
+    }
+
+    public void setGameOver()
+    {
+        gameOver=true;
     }
 
     /**
@@ -127,6 +137,11 @@ public class ChessGame
 
     public void makeMove(ChessMove move) throws InvalidMoveException
     {
+        if(gameOver)
+        {
+            throw new InvalidMoveException("This game is over");
+        }
+
         var moveStart = move.getStartPosition();
         var moveEnd = move.getEndPosition();
 

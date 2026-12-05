@@ -110,6 +110,14 @@ public class GameService
         gameDao.updateGame(updatedGame);
     }
 
+    public void setGameOver(String authToken, int gameID) throws UnauthorizedException, BadRequestException, DataAccessException
+    {
+        var game = getGame(authToken,gameID);
+        game.game().setGameOver();
+        var updatedGame = new GameData(game.gameId(),game.whiteUsername(),game.blackUsername(),game.gameName(),game.game());
+        gameDao.updateGame(updatedGame);
+    }
+
     public void verifyAuth(String authToken) throws DataAccessException, UnauthorizedException
     {
         if (authDao.getAuth(authToken)==null)
