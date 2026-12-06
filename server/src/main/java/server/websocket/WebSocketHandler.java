@@ -64,7 +64,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     makeMove(authToken,gameID,moveCommand.getMove(),session, ctx);
                 }
                 case LEAVE -> leave(authToken,gameID,session);
-                case RESIGN -> System.out.println("Resign");
+                case RESIGN -> resign(authToken,gameID,session,ctx);
                 default -> throw new IOException();
             }
         }
@@ -75,7 +75,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            //e.printStackTrace();
             var errorMessage = new ErrorMessage(e.getMessage());
             ctx.send(new Gson().toJson(errorMessage));
         }
@@ -156,9 +156,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         game = gameService.getGame(authToken,gameID);
 
-        var gameMessage = new GameMessage(game);
-        connections.broadcast(gameID,session,gameMessage);
-
         var notifMessage = new NotificationMessage((String.format("%s has made the move %s",username,move)));
         connections.broadcast(gameID,session,notifMessage);
 
@@ -213,6 +210,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 ctx.send(new Gson().toJson(statusMessage));
             }
         }
+        game = gameService.getGame(authToken,gameID);
+        var gameMessage = new GameMessage(game);
+        connections.broadcast(gameID,session,gameMessage);
+        ctx.send(new Gson().toJson(gameMessage));
     }
 
     private void leave(String authToken, int gameID, Session session)
@@ -245,7 +246,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             return;
         }
 
-        if(team.equals("white") && game.game().getTeamTurn()!= ChessGame.TeamColor.WHITE)
+        /*if(team.equals("white") && game.game().getTeamTurn()!= ChessGame.TeamColor.WHITE)
         {
             var errorMessage = new ErrorMessage("Error: You can only resign during your turn");
             ctx.send(new Gson().toJson(errorMessage));
@@ -257,7 +258,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             var errorMessage = new ErrorMessage("Error: You can only resign during your turn");
             ctx.send(new Gson().toJson(errorMessage));
             return;
-        }
+        }*/
 
         if(team.equals("observer"))
         {
@@ -269,7 +270,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         gameService.setGameOver(authToken,gameID);
         var statusMessage = new NotificationMessage(String.format("%s has resigned!",username));
         connections.broadcast(gameID,session,statusMessage);
-        ctx.send(new NotificationMessage("You have resigned!"));
+        var notifMessage = new NotificationMessage("You have resigned!");
+        ctx.send(new Gson().toJson(notifMessage));
     }
 
     private static String teamGetter(GameData game, String username)
