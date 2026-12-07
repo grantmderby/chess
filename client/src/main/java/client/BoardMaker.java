@@ -61,7 +61,12 @@ public class BoardMaker
         return "" + result;
     }
 
-    private void backgroundHelper(ChessBoard board, boolean highlight, StringBuilder result, Collection<ChessMove> moves, int i, int k, ChessPosition position)
+    private void backgroundHelper(ChessBoard board,
+                                  boolean highlight,
+                                  StringBuilder result,
+                                  Collection<ChessMove> moves,
+                                  int i, int k,
+                                  ChessPosition position)
     {
         if ((i + k) % 2 == 1)
         {

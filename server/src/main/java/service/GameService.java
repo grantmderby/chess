@@ -124,7 +124,11 @@ public class GameService
         }
     }
 
-    public void makeMove(String authToken, int gameID, ChessMove move) throws UnauthorizedException, BadRequestException, DataAccessException, InvalidMoveException
+    public void makeMove(String authToken, int gameID, ChessMove move)
+            throws UnauthorizedException,
+            BadRequestException,
+            DataAccessException,
+            InvalidMoveException
     {
         var game = getGame(authToken,gameID);
         game.game().makeMove(move);

@@ -112,35 +112,30 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         var username = userService.getUser(authToken);
         var game = gameService.getGame(authToken,gameID);
         var team = teamGetter(game,username);
-
         if(game.game().getGameOver())
         {
             var errorMessage = new ErrorMessage("This game has ended");
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
-
         if(team.equals("white") && game.game().getTeamTurn()!= ChessGame.TeamColor.WHITE)
         {
             var errorMessage = new ErrorMessage("You cannot move when it is not your turn");
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
-
         if(team.equals("black") && game.game().getTeamTurn()!= ChessGame.TeamColor.BLACK)
         {
             var errorMessage = new ErrorMessage("You cannot move when it is not your turn");
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
-
         if(team.equals("observer"))
         {
             var errorMessage = new ErrorMessage("Observers cannot make moves");
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
-
         try
         {
             gameService.makeMove(authToken,gameID,move);
@@ -151,67 +146,63 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
-
         game = gameService.getGame(authToken,gameID);
-
         var notifMessage = new NotificationMessage((String.format("%s has made the move %s",username,move)));
         connections.broadcast(gameID,session,notifMessage);
-
         if(team.equals("white"))
         {
             if(game.game().isInCheckmate(ChessGame.TeamColor.BLACK))
             {
-                gameService.setGameOver(authToken,gameID);
-                var statusMessage = new NotificationMessage(String.format("%s is in checkmate!",game.blackUsername()));
-                connections.broadcast(gameID,session,statusMessage);
-                ctx.send(new Gson().toJson(statusMessage));
+                staleMateHelper(authToken,
+                        gameID,
+                        String.format("%s is in checkmate!", game.blackUsername()),
+                        session,
+                        ctx);
             }
-
             else if(game.game().isInCheck(ChessGame.TeamColor.BLACK))
             {
                 var statusMessage = new NotificationMessage(String.format("%s is in check!",game.blackUsername()));
                 connections.broadcast(gameID,session,statusMessage);
                 ctx.send(new Gson().toJson(statusMessage));
             }
-
             else if(game.game().isInStalemate(ChessGame.TeamColor.BLACK))
             {
-                gameService.setGameOver(authToken,gameID);
-                var statusMessage = new NotificationMessage("The game is a stalemate!");
-                connections.broadcast(gameID,session,statusMessage);
-                ctx.send(new Gson().toJson(statusMessage));
+                staleMateHelper(authToken, gameID, "The game is a stalemate!", session, ctx);
             }
         }
-
         if(team.equals("black"))
         {
             if(game.game().isInCheckmate(ChessGame.TeamColor.WHITE))
             {
-                gameService.setGameOver(authToken,gameID);
-                var statusMessage = new NotificationMessage(String.format("%s is in checkmate!",game.whiteUsername()));
-                connections.broadcast(gameID,session,statusMessage);
-                ctx.send(new Gson().toJson(statusMessage));
+                staleMateHelper(authToken,
+                        gameID,
+                        String.format("%s is in checkmate!", game.whiteUsername()),
+                        session,
+                        ctx);
             }
-
             else if(game.game().isInCheck(ChessGame.TeamColor.WHITE))
             {
                 var statusMessage = new NotificationMessage(String.format("%s is in check!",game.whiteUsername()));
                 connections.broadcast(gameID,session,statusMessage);
                 ctx.send(new Gson().toJson(statusMessage));
             }
-
             else if(game.game().isInStalemate(ChessGame.TeamColor.WHITE))
             {
-                gameService.setGameOver(authToken,gameID);
-                var statusMessage = new NotificationMessage("The game is a stalemate!");
-                connections.broadcast(gameID,session,statusMessage);
-                ctx.send(new Gson().toJson(statusMessage));
+                staleMateHelper(authToken, gameID, "The game is a stalemate!", session, ctx);
             }
         }
         game = gameService.getGame(authToken,gameID);
         var gameMessage = new GameMessage(game);
         connections.broadcast(gameID,session,gameMessage);
         ctx.send(new Gson().toJson(gameMessage));
+    }
+
+    private void staleMateHelper(String authToken, int gameID, String message, Session session, WsMessageContext ctx) throws UnauthorizedException, BadRequestException, DataAccessException, IOException
+    {
+        gameService.setGameOver(authToken, gameID);
+        var statusMessage = new NotificationMessage(message);
+        connections.broadcast(gameID, session, statusMessage);
+        ctx.send(new Gson().toJson(statusMessage));
     }
 
     private void leave(String authToken, int gameID, Session session)
