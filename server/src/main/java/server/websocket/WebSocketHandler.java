@@ -75,11 +75,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
         catch (Exception e)
         {
-            //e.printStackTrace();
             var errorMessage = new ErrorMessage(e.getMessage());
             ctx.send(new Gson().toJson(errorMessage));
         }
-        //ctx.send(ctx.message());
     }
 
     @Override
@@ -117,28 +115,28 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         if(game.game().getGameOver())
         {
-            var errorMessage = new ErrorMessage("Error: This game has ended");
+            var errorMessage = new ErrorMessage("This game has ended");
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
 
         if(team.equals("white") && game.game().getTeamTurn()!= ChessGame.TeamColor.WHITE)
         {
-            var errorMessage = new ErrorMessage("Error: You cannot move an opponent's piece");
+            var errorMessage = new ErrorMessage("You cannot move when it is not your turn");
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
 
         if(team.equals("black") && game.game().getTeamTurn()!= ChessGame.TeamColor.BLACK)
         {
-            var errorMessage = new ErrorMessage("Error: You cannot move an opponent's piece");
+            var errorMessage = new ErrorMessage("You cannot move when it is not your turn");
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
 
         if(team.equals("observer"))
         {
-            var errorMessage = new ErrorMessage("Error: Observers cannot make moves");
+            var errorMessage = new ErrorMessage("Observers cannot make moves");
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
@@ -245,20 +243,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             ctx.send(new Gson().toJson(errorMessage));
             return;
         }
-
-        /*if(team.equals("white") && game.game().getTeamTurn()!= ChessGame.TeamColor.WHITE)
-        {
-            var errorMessage = new ErrorMessage("Error: You can only resign during your turn");
-            ctx.send(new Gson().toJson(errorMessage));
-            return;
-        }
-
-        if(team.equals("black") && game.game().getTeamTurn()!= ChessGame.TeamColor.BLACK)
-        {
-            var errorMessage = new ErrorMessage("Error: You can only resign during your turn");
-            ctx.send(new Gson().toJson(errorMessage));
-            return;
-        }*/
 
         if(team.equals("observer"))
         {

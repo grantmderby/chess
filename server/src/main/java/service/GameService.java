@@ -6,12 +6,10 @@ import java.util.Objects;
 
 import chess.ChessMove;
 import chess.InvalidMoveException;
-import com.google.gson.Gson;
 import dataaccess.*;
 import model.*;
 import response.*;
 import exception.*;
-import websocket.messages.ErrorMessage;
 
 
 public class GameService
@@ -65,7 +63,7 @@ public class GameService
 
         if (Objects.equals(playerColor, "WHITE"))
         {
-            if (game.whiteUsername() == null)
+            if (game.whiteUsername() == null || Objects.equals(game.whiteUsername(),authDao.getAuth(authToken).username()))
             {
                 var newGame = new GameData(game.gameId(),
                         authDao.getAuth(authToken).username(),
@@ -79,7 +77,7 @@ public class GameService
             }
         } else if (Objects.equals(playerColor, "BLACK"))
         {
-            if (game.blackUsername() == null)
+            if (game.blackUsername() == null || Objects.equals(game.blackUsername(),authDao.getAuth(authToken).username()))
             {
                 var newGame = new GameData(game.gameId(),
                         game.whiteUsername(),

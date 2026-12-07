@@ -59,7 +59,6 @@ class MySQLAuthDaoTest
         assertNotNull(auth);
         assertEquals(authToken, auth.authToken());
         assertEquals(username, auth.username());
-        System.out.printf("%s and %s were successfully added and returned from db%n", username, authToken);
     }
 
     @Test

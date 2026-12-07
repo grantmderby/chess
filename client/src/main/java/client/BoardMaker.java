@@ -30,29 +30,29 @@ public class BoardMaker
 
         if (Objects.equals(playerColor, "WHITE"))
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 7; i >= 0; i--)
             {
-                result.append(8 - i).append(" ");
+                result.append(i + 1).append(" ");
 
                 for (int k = 0; k < 8; k++)
                 {
                     backgroundHelper(board, highlight, result, moves, i, k);
                 }
-                result.append(" ").append(8 - i).append("\n");
+                result.append(" ").append(i + 1).append("\n");
             }
         }
 
         if (Objects.equals(playerColor, "BLACK"))
         {
-            for (int i = 8; i > 0; i--)
+            for (int i = 0; i < 8; i++)
             {
-                result.append(i + 1).append(" ");
+                result.append(8 - i).append(" ");
 
-                for (int k = 8; k > 0; k--)
+                for (int k = 7; k >= 0; k--)
                 {
                     backgroundHelper(board, highlight, result, moves, i, k);
                 }
-                result.append(i + 1).append(" ").append("\n");
+                result.append(8 - i).append(" ").append("\n");
             }
         }
         result.append(EMPTY);
@@ -68,18 +68,29 @@ public class BoardMaker
             var startingPosition = new ChessPosition(i+1,k+1);
             for(var move : moves)
             {
-                if(Objects.equals(move.getEndPosition(),startingPosition))
+                if(Objects.equals(move.getStartPosition(),startingPosition))
+                {
+                    result.append(SET_BG_COLOR_GREEN);
+                }
+                else if(Objects.equals(move.getEndPosition(),startingPosition))
                 {
                     result.append(SET_BG_COLOR_MAGENTA);
+                }
+                else if ((i + k) % 2 == 1)
+                {
+                    result.append(SET_BG_COLOR_WHITE);
+                } else
+                {
+                    result.append(SET_BG_COLOR_DARK_GREY);
                 }
             }
         }
         else if ((i + k) % 2 == 1)
         {
-            result.append(SET_BG_COLOR_DARK_GREY);
+            result.append(SET_BG_COLOR_WHITE);
         } else
         {
-            result.append(SET_BG_COLOR_WHITE);
+            result.append(SET_BG_COLOR_DARK_GREY);
         }
         symbolFor(i, k, board, result);
 

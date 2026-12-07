@@ -58,7 +58,6 @@ public class MySQLGameDaoTest
         assertNotNull(game);
         assert(Objects.equals(game,data));
         assertEquals(gameName, game.gameName());
-        System.out.printf("Game %s was successfully added and returned from db",gameName);
     }
 
     @Test

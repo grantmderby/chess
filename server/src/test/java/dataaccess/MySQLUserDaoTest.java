@@ -60,7 +60,6 @@ public class MySQLUserDaoTest
         assertEquals(username, user.username());
         assertTrue(BCrypt.checkpw("ABC123",user.password()));
         assertEquals(email, user.email());
-        System.out.printf("User %s, %s, %s was successfully added and returned from db", username, user.password(), email);
     }
 
     @Test

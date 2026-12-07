@@ -4,5 +4,6 @@ public enum State
 {
     SIGNEDOUT,
     SIGNEDIN,
-    PLAYING
+    PLAYING,
+    OBSERVER
 }

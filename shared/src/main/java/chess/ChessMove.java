@@ -70,11 +70,11 @@ public class ChessMove
     @Override
     public String toString()
     {
-        return String.valueOf(startPosition.getRow() + 1) +
-                ('h' - startPosition.getColumn()) +
-                " to " +
-                (endPosition.getRow() + 1) +
-                ('h' - endPosition.getColumn());
+        return String.format("%s%s to %s%s",
+                (char) ('h' - startPosition.getColumn()),
+                startPosition.getRow(),
+                (char) ('h' - endPosition.getColumn()),
+                endPosition.getRow());
     }
 
 }

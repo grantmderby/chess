@@ -1,6 +1,7 @@
 package client;
 
 import chess.ChessMove;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import client.websocket.ServerMessageObserver;
 import client.websocket.WebSocketFacade;
@@ -98,7 +99,16 @@ public class ChessClient implements ServerMessageObserver
                     case "makemove" -> makeMove(params);
                     case "resign" -> resign();
                     case "leave" -> leave();
-                    case "quit" -> "quit";
+                    case "quit" -> quit();
+                    default -> help();
+                };
+            } else if (state == State.OBSERVER)
+            {
+                return switch(cmd)
+                {
+                    case "redraw" -> redraw();
+                    case "leave" -> leave();
+                    case "quit" -> quit();
                     default -> help();
                 };
             } else
@@ -118,13 +128,12 @@ public class ChessClient implements ServerMessageObserver
             case ERROR ->
             {
                 ErrorMessage errorMessage = (ErrorMessage) message;
-                System.out.println(SET_TEXT_COLOR_RED + "Error: " + errorMessage.getErrorMessage() + "\n" + SET_TEXT_COLOR_GREEN + help());
+                System.out.println(SET_TEXT_COLOR_RED + "Error: " + errorMessage.getErrorMessage() + "\n" + SET_TEXT_COLOR_GREEN);
             }
             case LOAD_GAME ->
             {
                 GameMessage gameMessage = (GameMessage) message;
                 game = gameMessage.getGame();
-                System.out.println(currentUser + " " + game.blackUsername());
                 if (Objects.equals(currentUser, game.blackUsername()))
                 {
                     playerColor = "BLACK";
@@ -132,13 +141,13 @@ public class ChessClient implements ServerMessageObserver
                 {
                     playerColor = "WHITE";
                 }
-                System.out.println(renderer.boardRenderer(playerColor,
+                System.out.println("\n" + renderer.boardRenderer(playerColor,
                         game.game().getBoard(),false,null) + SET_TEXT_COLOR_GREEN + "\n" + help());
             }
             case NOTIFICATION ->
             {
                 NotificationMessage notifMessage = (NotificationMessage) message;
-                System.out.println(SET_TEXT_COLOR_YELLOW + notifMessage.getNotifMessage() + SET_TEXT_COLOR_GREEN + "\n" + help());
+                System.out.println(SET_TEXT_COLOR_YELLOW + notifMessage.getNotifMessage() + SET_TEXT_COLOR_GREEN + "\n");
             }
         }
         printPrompt();
@@ -158,7 +167,7 @@ public class ChessClient implements ServerMessageObserver
                     - listGames (List the games available to play or observe)
                     - createGame <gameName> (What would you like to name the new game?)
                     - joinGame <gameNumber> <playerColor> (WHITE|BLACK)
-                    - observeGame <gameName> (See the current board state of a specific game)
+                    - observeGame <gameNumber> (See the current board state of a specific game)
                     - logout
                     - quit (closes the application)
                     """;
@@ -173,7 +182,16 @@ public class ChessClient implements ServerMessageObserver
                     - leave (leave the game, you can come back later)
                     - quit (closes the application)
                     """;
-        } else
+        } else if(state == State.OBSERVER)
+        {
+            return """
+                    - help
+                    - redraw (redraws the board)
+                    - leave (leave the game, you can come back later)
+                    - quit (closes the application)
+                    """;
+        }
+        else
         {
             return """
                     - help
@@ -190,7 +208,6 @@ public class ChessClient implements ServerMessageObserver
         if(params.length>=1)
         {
             String position = params[0];
-            System.out.println("position: " + position + "\n");
 
             if (position.length() != 2)
             {
@@ -199,16 +216,21 @@ public class ChessClient implements ServerMessageObserver
             }
             int posRow, posCol;
             posRow = Character.getNumericValue(position.charAt(1));
-            posCol = 'e' - position.charAt(0) + 1;
+            posCol = position.charAt(0) + 1 - 'a';
 
-            System.out.println(posRow + " " + posCol);
 
             if (posRow < 1 || posCol < 1 || posRow > 8 || posCol > 8)
             {
                 throw new ResponseException(400,
                         "Error: requires <col a-h & row 1-8, ie: e2>\n" + help());
             }
-            renderer.boardRenderer(playerColor,game.game().getBoard(),true,new ChessPosition(posRow,posCol));
+            var positionToHighlight = new ChessPosition(posRow,posCol);
+            if(game.game().getBoard().getPiece(positionToHighlight)==null)
+            {
+                throw new ResponseException(400,
+                        "Error: cannot highlight an empty square\n" + help());
+            }
+            return renderer.boardRenderer(playerColor,game.game().getBoard(),true,new ChessPosition(posRow,posCol)) + help();
         }
         throw new ResponseException(400,
                 "Error: requires <col a-h & row 1-8, ie: e2>\n" + help());
@@ -216,7 +238,7 @@ public class ChessClient implements ServerMessageObserver
 
     private String redraw() throws ResponseException
     {
-        assertPlaying();
+        assertInGame();
         return String.format(renderer.boardRenderer(playerColor,
                 game.game().getBoard(),false,null) + SET_TEXT_COLOR_GREEN + "\n" + help());
     }
@@ -236,22 +258,30 @@ public class ChessClient implements ServerMessageObserver
 
     private String leave() throws ResponseException
     {
-        assertPlaying();
+        assertInGame();
         ws.leave(token, game.gameId());
         state = State.SIGNEDIN;
         return help();
     }
 
+    private String quit() throws ResponseException
+    {
+        leave();
+        return "quit";
+    }
+
     private String makeMove(String... params) throws ResponseException
     {
         assertPlaying();
-        if (params.length >= 3)
+        if (params.length >=2)
         {
             String startingPosition = params[0];
             String endingPosition = params[1];
-            String promotionPiece = params[2];
-
-            System.out.println("StartingPosition: " + startingPosition + " EndingPosition: " + endingPosition + " PromotionPiece: " + promotionPiece + "\n");
+            String promotionPiece = "";
+            if(params.length>2)
+            {
+                promotionPiece = params[2];
+            }
 
             if (startingPosition.length() != 2 || endingPosition.length() != 2)
             {
@@ -263,11 +293,9 @@ public class ChessClient implements ServerMessageObserver
             }
             int startingPosRow, startingPosCol, endingPosRow, endingPosCol;
             startingPosRow = Character.getNumericValue(startingPosition.charAt(1));
-            startingPosCol = 'e' - startingPosition.charAt(0) + 1;
+            startingPosCol = startingPosition.charAt(0) + 1 - 'a';
             endingPosRow = Character.getNumericValue(endingPosition.charAt(1));
-            endingPosCol = 'e' - endingPosition.charAt(0) + 1;
-
-            System.out.println(startingPosRow + " " + startingPosCol + " | " + endingPosRow + " " + endingPosCol);
+            endingPosCol = endingPosition.charAt(0) + 1 - 'a';
 
             if (startingPosRow < 1 || startingPosCol < 1 || endingPosRow < 1 || endingPosCol < 1)
             {
@@ -277,10 +305,34 @@ public class ChessClient implements ServerMessageObserver
                             "Error: requires <col a-h & row 1-8, ie: e2> <col a-h & row 1-8, ie: e4>\n" + help());
                 }
             }
-            ws.makeMove(token, game.gameId(),new ChessMove(new ChessPosition(startingPosRow,startingPosCol),new ChessPosition(endingPosRow,endingPosCol),null));
+
+            var desiredEndingPosition = new ChessPosition(endingPosRow,endingPosCol);
+            var desiredStartingPosition = new ChessPosition(startingPosRow,startingPosCol);
+            var move = getChessMove(promotionPiece, desiredStartingPosition, desiredEndingPosition);
+
+            ws.makeMove(token, game.gameId(),move);
+            return help();
         }
         throw new ResponseException(400,
                 "Error: requires <col a-h & row 1-8, ie: e2> <col a-h & row 1-8, ie: e4>\n" + help());
+    }
+
+    private ChessMove getChessMove(String promotionPiece, ChessPosition desiredStartingPosition, ChessPosition desiredEndingPosition) throws ResponseException
+    {
+        ChessPiece.PieceType requestedPromotionPiece = null;
+        if(!Objects.equals(promotionPiece, ""))
+        {
+            switch(promotionPiece.toLowerCase())
+            {
+                case "bishop" -> requestedPromotionPiece = ChessPiece.PieceType.BISHOP;
+                case "knight" -> requestedPromotionPiece = ChessPiece.PieceType.KNIGHT;
+                case "queen" -> requestedPromotionPiece = ChessPiece.PieceType.QUEEN;
+                case "rook" -> requestedPromotionPiece = ChessPiece.PieceType.ROOK;
+                default -> throw new ResponseException(400, "Error: Invalid promotion piece. bishop/knight/queen/rook only\n" + help());
+            }
+        }
+
+        return new ChessMove(desiredStartingPosition, desiredEndingPosition,requestedPromotionPiece);
     }
 
     private String registerUser(String... params) throws ResponseException
@@ -345,6 +397,10 @@ public class ChessClient implements ServerMessageObserver
         int i = 0;
         StringBuilder responseString = new StringBuilder();
         lastListedGames = response.games();
+        if(lastListedGames.isEmpty())
+        {
+            responseString.append("There are no games created yet.\n");
+        }
         for (var gameInfo : lastListedGames)
         {
 
@@ -385,7 +441,7 @@ public class ChessClient implements ServerMessageObserver
                     listGames();
                     ws.connect(token, gameInfo.gameID());
                     state = State.PLAYING;
-                    return String.format("%s has joined game %s as color %s\n" + help(),
+                    return String.format("%s has joined game %s as color %s\n",
                             currentUser,
                             gameInfo.gameName(),
                             playerColor);
@@ -406,11 +462,12 @@ public class ChessClient implements ServerMessageObserver
         {
             try
             {
-                int gameNumber = Integer.parseInt(params[0]); // fails on strings
+                int gameNumber = Integer.parseInt(params[0]);
                 if (gameNumber <= lastListedGames.size() && gameNumber > 0)
                 {
                     var gameInfo = lastListedGames.get(gameNumber - 1);
-                    System.out.println(renderer.boardRenderer("WHITE", game.game().getBoard(),false,null));
+                    ws.connect(token,gameInfo.gameID());
+                    state = State.OBSERVER;
                     return String.format("%s is observing game %s\n" + help(), currentUser, gameInfo.gameName());
                 }
                 throw new ResponseException(400, "Error: the game number you chose does not exist\n" + help());
@@ -443,6 +500,14 @@ public class ChessClient implements ServerMessageObserver
         if (state != State.PLAYING)
         {
             throw new ResponseException(400, "You must join a game before trying to perform game actions\n" + help());
+        }
+    }
+
+    private void assertInGame() throws ResponseException
+    {
+        if(state != State.PLAYING && state != State.OBSERVER)
+        {
+            throw new ResponseException(400, "You can only perform this action if you are playing or observing a game\n" + help());
         }
     }
 }
