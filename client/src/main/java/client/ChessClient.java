@@ -94,7 +94,7 @@ public class ChessClient implements ServerMessageObserver
                 return switch (cmd)
                 {
                     case "redraw" -> redraw();
-                    case "highlight" -> "highlight" + params[0];
+                    case "highlight" -> highlight(params);
                     case "makemove" -> makeMove(params);
                     case "resign" -> resign();
                     case "leave" -> leave();
@@ -133,7 +133,7 @@ public class ChessClient implements ServerMessageObserver
                     playerColor = "WHITE";
                 }
                 System.out.println(renderer.boardRenderer(playerColor,
-                        game.game().getBoard()) + SET_TEXT_COLOR_GREEN + "\n" + help());
+                        game.game().getBoard(),false,null) + SET_TEXT_COLOR_GREEN + "\n" + help());
             }
             case NOTIFICATION ->
             {
@@ -184,11 +184,41 @@ public class ChessClient implements ServerMessageObserver
         }
     }
 
+    private String highlight(String... params) throws ResponseException
+    {
+        assertPlaying();
+        if(params.length>=1)
+        {
+            String position = params[0];
+            System.out.println("position: " + position + "\n");
+
+            if (position.length() != 2)
+            {
+                throw new ResponseException(400,
+                        "Error: requires <col a-h & row 1-8, ie: e2>\n" + help());
+            }
+            int posRow, posCol;
+            posRow = Character.getNumericValue(position.charAt(1));
+            posCol = 'e' - position.charAt(0) + 1;
+
+            System.out.println(posRow + " " + posCol);
+
+            if (posRow < 1 || posCol < 1 || posRow > 8 || posCol > 8)
+            {
+                throw new ResponseException(400,
+                        "Error: requires <col a-h & row 1-8, ie: e2>\n" + help());
+            }
+            renderer.boardRenderer(playerColor,game.game().getBoard(),true,new ChessPosition(posRow,posCol));
+        }
+        throw new ResponseException(400,
+                "Error: requires <col a-h & row 1-8, ie: e2>\n" + help());
+    }
+
     private String redraw() throws ResponseException
     {
         assertPlaying();
         return String.format(renderer.boardRenderer(playerColor,
-                game.game().getBoard()) + SET_TEXT_COLOR_GREEN + "\n" + help());
+                game.game().getBoard(),false,null) + SET_TEXT_COLOR_GREEN + "\n" + help());
     }
 
     private String resign() throws ResponseException
@@ -215,11 +245,13 @@ public class ChessClient implements ServerMessageObserver
     private String makeMove(String... params) throws ResponseException
     {
         assertPlaying();
-        if (params.length >= 2)
+        if (params.length >= 3)
         {
             String startingPosition = params[0];
             String endingPosition = params[1];
-            //need a promotion piece
+            String promotionPiece = params[2];
+
+            System.out.println("StartingPosition: " + startingPosition + " EndingPosition: " + endingPosition + " PromotionPiece: " + promotionPiece + "\n");
 
             if (startingPosition.length() != 2 || endingPosition.length() != 2)
             {
@@ -378,7 +410,7 @@ public class ChessClient implements ServerMessageObserver
                 if (gameNumber <= lastListedGames.size() && gameNumber > 0)
                 {
                     var gameInfo = lastListedGames.get(gameNumber - 1);
-                    System.out.println(renderer.boardRenderer("WHITE", game.game().getBoard()));
+                    System.out.println(renderer.boardRenderer("WHITE", game.game().getBoard(),false,null));
                     return String.format("%s is observing game %s\n" + help(), currentUser, gameInfo.gameName());
                 }
                 throw new ResponseException(400, "Error: the game number you chose does not exist\n" + help());

@@ -1,10 +1,9 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Objects;
 
 import static ui.EscapeSequences.*;
@@ -13,11 +12,19 @@ import static ui.EscapeSequences.*;
 public class BoardMaker
 {
 
-    public String boardRenderer(String playerColor, ChessBoard board)
+    public String boardRenderer(String playerColor, ChessBoard board,boolean highlight,ChessPosition position)
     {
+
         StringBuilder result = new StringBuilder();
         result.append(SET_TEXT_COLOR_BLUE + EMPTY);
         columnLetterPrint(playerColor, result);
+        Collection<ChessMove> moves = new ArrayList<>();
+
+        if(highlight)
+        {
+            ChessGame game = new ChessGame(board);
+            moves = game.validMoves(position);
+        }
 
         result.append("\n");
 
@@ -29,17 +36,7 @@ public class BoardMaker
 
                 for (int k = 0; k < 8; k++)
                 {
-                    if ((i + k) % 2 == 1)
-                    {
-                        result.append(SET_BG_COLOR_DARK_GREY);
-                    } else
-                    {
-                        result.append(SET_BG_COLOR_WHITE);
-                    }
-
-                    symbolFor(i, k, board, result);
-
-                    result.append(RESET_BG_COLOR);
+                    backgroundHelper(board, highlight, result, moves, i, k);
                 }
                 result.append(" ").append(8 - i).append("\n");
             }
@@ -53,16 +50,7 @@ public class BoardMaker
 
                 for (int k = 8; k > 0; k--)
                 {
-                    if ((i + k) % 2 == 1)
-                    {
-                        result.append(SET_BG_COLOR_DARK_GREY);
-                    } else
-                    {
-                        result.append(SET_BG_COLOR_WHITE);
-                    }
-                    symbolFor(i, k, board, result);
-
-                    result.append(RESET_BG_COLOR);
+                    backgroundHelper(board, highlight, result, moves, i, k);
                 }
                 result.append(i + 1).append(" ").append("\n");
             }
@@ -71,6 +59,31 @@ public class BoardMaker
         columnLetterPrint(playerColor, result);
 
         return "" + result;
+    }
+
+    private void backgroundHelper(ChessBoard board, boolean highlight, StringBuilder result, Collection<ChessMove> moves, int i, int k)
+    {
+        if(highlight)
+        {
+            var startingPosition = new ChessPosition(i+1,k+1);
+            for(var move : moves)
+            {
+                if(Objects.equals(move.getEndPosition(),startingPosition))
+                {
+                    result.append(SET_BG_COLOR_MAGENTA);
+                }
+            }
+        }
+        else if ((i + k) % 2 == 1)
+        {
+            result.append(SET_BG_COLOR_DARK_GREY);
+        } else
+        {
+            result.append(SET_BG_COLOR_WHITE);
+        }
+        symbolFor(i, k, board, result);
+
+        result.append(RESET_BG_COLOR);
     }
 
     private void columnLetterPrint(String playerColor, StringBuilder result)
