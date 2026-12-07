@@ -150,7 +150,9 @@ public class ChessGame
                 .getTeamColor() != getTeamTurn()
                 || !validMoves(moveStart).contains(move))
         {
-            throw new InvalidMoveException("Move not valid. You cannot select an empty square or an opponent's piece");
+            throw new InvalidMoveException("Move not valid. " +
+                    "You cannot select an empty square, an opponent's piece," +
+                    "take your own place, or promote until appropriate");
         } else
         {
             if (move.getPromotionPiece() != null)

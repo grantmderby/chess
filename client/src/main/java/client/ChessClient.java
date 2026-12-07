@@ -299,11 +299,14 @@ public class ChessClient implements ServerMessageObserver
 
             if (startingPosRow < 1 || startingPosCol < 1 || endingPosRow < 1 || endingPosCol < 1)
             {
-                if (startingPosRow > 8 || startingPosCol > 8 || endingPosRow > 8 || endingPosCol > 8)
-                {
-                    throw new ResponseException(400,
-                            "Error: requires <col a-h & row 1-8, ie: e2> <col a-h & row 1-8, ie: e4>\n" + help());
-                }
+                throw new ResponseException(400,
+                        "Error: requires <col a-h & row 1-8, ie: e2> <col a-h & row 1-8, ie: e4>\n" + help());
+            }
+
+            if (startingPosRow > 8 || startingPosCol > 8 || endingPosRow > 8 || endingPosCol > 8)
+            {
+                throw new ResponseException(400,
+                        "Error: requires <col a-h & row 1-8, ie: e2> <col a-h & row 1-8, ie: e4>\n" + help());
             }
 
             var desiredEndingPosition = new ChessPosition(endingPosRow,endingPosCol);
@@ -468,7 +471,7 @@ public class ChessClient implements ServerMessageObserver
                     var gameInfo = lastListedGames.get(gameNumber - 1);
                     ws.connect(token,gameInfo.gameID());
                     state = State.OBSERVER;
-                    return String.format("%s is observing game %s\n" + help(), currentUser, gameInfo.gameName());
+                    return String.format("%s is observing game %s\n", currentUser, gameInfo.gameName());
                 }
                 throw new ResponseException(400, "Error: the game number you chose does not exist\n" + help());
             } catch (NumberFormatException e)

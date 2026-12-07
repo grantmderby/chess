@@ -36,7 +36,7 @@ public class BoardMaker
 
                 for (int k = 0; k < 8; k++)
                 {
-                    backgroundHelper(board, highlight, result, moves, i, k);
+                    backgroundHelper(board, highlight, result, moves, i, k,position);
                 }
                 result.append(" ").append(i + 1).append("\n");
             }
@@ -46,13 +46,13 @@ public class BoardMaker
         {
             for (int i = 0; i < 8; i++)
             {
-                result.append(8 - i).append(" ");
+                result.append(i + 1).append(" ");
 
                 for (int k = 7; k >= 0; k--)
                 {
-                    backgroundHelper(board, highlight, result, moves, i, k);
+                    backgroundHelper(board, highlight, result, moves, i, k,position);
                 }
-                result.append(8 - i).append(" ").append("\n");
+                result.append(i + 1).append(" ").append("\n");
             }
         }
         result.append(EMPTY);
@@ -61,37 +61,33 @@ public class BoardMaker
         return "" + result;
     }
 
-    private void backgroundHelper(ChessBoard board, boolean highlight, StringBuilder result, Collection<ChessMove> moves, int i, int k)
+    private void backgroundHelper(ChessBoard board, boolean highlight, StringBuilder result, Collection<ChessMove> moves, int i, int k, ChessPosition position)
     {
-        if(highlight)
-        {
-            var startingPosition = new ChessPosition(i+1,k+1);
-            for(var move : moves)
-            {
-                if(Objects.equals(move.getStartPosition(),startingPosition))
-                {
-                    result.append(SET_BG_COLOR_GREEN);
-                }
-                else if(Objects.equals(move.getEndPosition(),startingPosition))
-                {
-                    result.append(SET_BG_COLOR_MAGENTA);
-                }
-                else if ((i + k) % 2 == 1)
-                {
-                    result.append(SET_BG_COLOR_WHITE);
-                } else
-                {
-                    result.append(SET_BG_COLOR_DARK_GREY);
-                }
-            }
-        }
-        else if ((i + k) % 2 == 1)
+        if ((i + k) % 2 == 1)
         {
             result.append(SET_BG_COLOR_WHITE);
         } else
         {
             result.append(SET_BG_COLOR_DARK_GREY);
         }
+
+        if(highlight)
+        {
+            var printPosition = new ChessPosition(i+1,k+1);
+
+            for(var move : moves)
+            {
+                if (Objects.equals(move.getEndPosition(), printPosition))
+                {
+                    result.append(SET_BG_COLOR_MAGENTA);
+                }
+            }
+                if(Objects.equals(printPosition,position))
+                {
+                    result.append(SET_BG_COLOR_GREEN);
+                }
+        }
+
         symbolFor(i, k, board, result);
 
         result.append(RESET_BG_COLOR);

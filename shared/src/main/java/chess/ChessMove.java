@@ -71,9 +71,9 @@ public class ChessMove
     public String toString()
     {
         return String.format("%s%s to %s%s",
-                (char) ('h' - startPosition.getColumn()),
+                (char) (startPosition.getColumn() + 1 - 'a'),
                 startPosition.getRow(),
-                (char) ('h' - endPosition.getColumn()),
+                (char) (endPosition.getColumn() + 1 - 'a'),
                 endPosition.getRow());
     }
 
