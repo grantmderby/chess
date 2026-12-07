@@ -197,7 +197,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         ctx.send(new Gson().toJson(gameMessage));
     }
 
-    private void staleMateHelper(String authToken, int gameID, String message, Session session, WsMessageContext ctx) throws UnauthorizedException, BadRequestException, DataAccessException, IOException
+    private void staleMateHelper(String authToken,
+                                 int gameID,
+                                 String message,
+                                 Session session,
+                                 WsMessageContext ctx)
+            throws UnauthorizedException, BadRequestException, DataAccessException, IOException
     {
         gameService.setGameOver(authToken, gameID);
         var statusMessage = new NotificationMessage(message);
